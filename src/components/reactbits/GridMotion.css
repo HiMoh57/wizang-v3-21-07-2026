@@ -1,0 +1,23 @@
+.noscroll {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+}
+
+.gridMotion-container {
+  transform: rotate(-15deg) scale(1.5);
+  opacity: 0.4;
+}
+
+.row__item-inner {
+  transition: transform 0.3s ease;
+}
+
+.row__item:hover .row__item-inner {
+  transform: scale(0.98);
+  border-color: rgba(139, 92, 246, 0.5);
+}

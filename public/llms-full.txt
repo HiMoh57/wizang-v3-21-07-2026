@@ -1,0 +1,60 @@
+# Wizang AI — Detailed Content & API Reference
+
+Wizang v3.0.0 is a real-time web-grounding data layer for AI. It bridges the gap between static LLM knowledge and the live web by running parallel crawls, semantic rankers, and LLM synthesis.
+
+## Features & Technology Stack
+- **Semantic Caching**: Using vector similarity checks with a threshold of 0.90 to return cached results in <15ms.
+- **Dynamic Search Grounding**: Fetches live facts from Google Serper API with local fallback mechanisms.
+- **Fail-Open Writes**: Database telemetry logging (caching, query analytics) runs in non-blocking background threads, preventing DB connection issues from delaying LLM responses.
+- **Redundancy & Fallback**: Dual-LLM architecture featuring Groq (Llama 3.1) as primary synthesis with silent automatic fallbacks to Google Gemini (2.0 Flash Lite) on rate limit or timeout errors.
+
+---
+
+## Complete API Reference
+
+### 1. Enrich (Answers + Sources)
+Synthesizes a response from ranked web context.
+- **URL**: `POST /functions/v1/v1-enrich`
+- **Headers**:
+  - `Authorization: Bearer <API_KEY>`
+  - `Content-Type: application/json`
+- **Request Body**:
+  ```json
+  {
+    "query": "Latest breakthroughs in quantum computing",
+    "domain_hint": "general",
+    "max_results": 5,
+    "stream": true
+  }
+  ```
+- **Response Event Stream (SSE)**:
+  Streams events in the format `data: {"type": "chunk", "text": "..."}` and metadata objects containing source arrays and intent metrics, followed by `data: [DONE]`.
+
+### 2. Search (Sources Only)
+Returns verified search snippets and hostnames without synthesis overhead.
+- **URL**: `POST /functions/v1/v1-search`
+- **Request Body**:
+  ```json
+  {
+    "query": "Nvidia Q3 earnings report",
+    "max_results": 5
+  }
+  ```
+
+---
+
+## Platform Structure & Pages
+
+### 1. Main Site
+- **Landing Page (`/`)**: Main marketing page with product details, stats, Bento features grid, and CTA buttons.
+- **Platform Overview (`/platform`)**: Detailed look into the technology stack, low-latency infrastructure, and grounding methods.
+- **Solutions (`/solutions` & `/business`)**: Insights into how companies use Wizang to cut token costs and replace custom RAG pipelines.
+- **Pricing (`/pricing`)**: Free tier (1,000 queries) and scaling options.
+- **About Us (`/about`)**: Team information and background mission.
+
+### 2. Developer Console (`/developer`)
+- **Overview Dashboard (`/developer`)**: Visualizes 24h processed claims volume, verification rates, latency averages, and real-time claims streams.
+- **API Keys (`/developer/keys`)**: Allows developers to provision, label, and revoke authorization keys starting with `sk_`.
+- **Usage Metrics (`/developer/usage`)**: Charts daily volumes and response latencies.
+- **Billing & Subscriptions (`/developer/billing`)**: Honest request counts and pricing options.
+- **Documentation (`/developer/docs`)**: Complete step-by-step onboarding guide.

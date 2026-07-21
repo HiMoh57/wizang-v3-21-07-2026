@@ -1,0 +1,181 @@
+# 🎓 WIZANG INTEGRATION MASTERCLASS
+# The Complete Guide to Connecting Real-Time Knowledge
+
+This document details exactly how to integrate Wizang for three distinct user personas:
+1.  **The Individual Developer** (Building a personal project/chatbot)
+2.  **The RAG Company** (Enhancing an existing AI product with live data)
+3.  **The Model Company** (Giving an LLM "internet access" via Tool Calling)
+
+---
+
+## 1. THE INDIVIDUAL DEVELOPER 👨‍💻
+**Goal**: Build a "ChatGPT with Internet" clone or a specific niche assistant (e.g., "Crypto Bot").
+**Priority**: Speed, Simplicity, Direct Answers.
+
+### Recommended Approach
+Use the **Wizang Node.js SDK** (`wizang-js`). It handles authentication and typing for you. You want `skip_summarization=false` (default) so Wizang does the heavy lifting of generating the answer.
+
+### Integration Steps
+
+1.  **Install the SDK**:
+    ```bash
+    npm install wizang-js
+    ```
+
+2.  **Get Your Key**:
+    Go to `https://wizang.vercel.app/developer/keys` and generate a key (`sk_live_...`).
+
+3.  **Write the Code**:
+    ```typescript
+    import { WizangClient } from 'wizang-js';
+
+    const client = new WizangClient({
+      apiKey: 'sk_live_123456789'
+    });
+
+    async function askBot(question: string) {
+      console.log(`Asking: ${question}...`);
+
+      // We let Wizang generate the answer (skip_summarization=false by default)
+      const result = await client.enrich(question);
+
+      console.log("\n🤖 Answer:");
+      console.log(result.answer); // "Bitcoin is currently trading at $95,000..."
+
+      console.log("\n🔗 Sources:");
+      result.sources.forEach(s => console.log(`- ${s.title} (${s.url})`));
+    }
+
+    askBot("What is the current price of Bitcoin?");
+    ```
+
+### Why this works for you:
+*   **Zero Infra**: You don't need your own OpenAI key or vector database. Wizang does it all.
+*   **Free Tier**: The 1,000 free requests/month is perfect for hobby projects.
+
+---
+
+## 2. THE RAG COMPANY 🏢
+**Goal**: You have an existing AI product (e.g., "Legal AI" or "Enterprise Search") using GPT-4 or Claude or any other model. You want to add "Web Search" capability without replacing your carefully tuned system prompts.
+**Priority**: Control, Raw Data, Low Latency.
+
+### Recommended Approach
+Use the **REST API** directly (or SDK) with `skip_summarization=true`. You don't want Wizang's summary; you want the **raw facts** (`sources`) to feed into *your* context window.
+
+### Integration Steps
+
+1.  **The Architecture**:
+    *   User asks question -> Your Backend
+    *   Your Backend -> **Wizang API** (Fetch facts)
+    *   Wizang -> Your Backend (Returns JSON sources)
+    *   Your Backend -> **Your LLM** (Context + Question)
+    *   Your LLM -> User
+
+2.  **The Request**:
+    ```bash
+    curl -X POST https://api.wizang.ai/v1/enrich \
+      -H "Authorization: Bearer sk_live_..." \
+      -H "Content-Type: application/json" \
+      -d '{
+        "query": "Latest regulations on AI in EU",
+        "skip_summarization": true,  // <--- CRITICAL: Get raw data only
+        "max_results": 5
+      }'
+    ```
+
+3.  **The RAG Prompt (Python Example)**:
+    ```python
+    import requests
+    import openai
+
+    def chat_with_web(user_query):
+        # 1. Get Facts from Wizang
+        wizang_resp = requests.post(
+            "https://api.wizang.ai/v1/enrich",
+            json={"query": user_query, "skip_summarization": True},
+            headers={"Authorization": "Bearer sk_live_..."}
+        ).json()
+
+        # 2. Format Context
+        context_str = ""
+        for source in wizang_resp['sources']:
+            context_str += f"Source: {source['title']}\nURL: {source['url']}\nContent: {source['snippet']}\n\n"
+
+        # 3. Feed to Your LLM (e.g., GPT-4)
+        system_prompt = f"""
+        You are an expert legal assistant. Answer the user's question using ONLY the context below.
+        
+        === CONTEXT ===
+        {context_str}
+        """
+
+        response = openai.ChatCompletion.create(
+            model="gpt-4",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_query}
+            ]
+        )
+        
+        return response.choices[0].message.content
+    ```
+
+### Why this works for you:
+*   **Control**: You keep your own brand voice and system prompts.
+*   **Speed**: Skipping summarization saves ~800ms.
+*   **Accuracy**: You get grounded data to reduce hallucinations.
+
+---
+
+## 3. THE MODEL COMPANY (AI LABS) 🧪
+**Goal**: You are building a Foundation Model (like Anthropic or a custom Llama-3 fine-tune). You want to give your model "Tool Use" capabilities to browse the internet.
+**Priority**: Structured Output, JSON Schema, Function Calling.
+
+### Recommended Approach
+Define Wizang as a **Tool/Function** in your model's configuration. The model will decide *when* to call Wizang.
+
+### Integration Steps (OpenAI / LangChain Style)
+
+1.  **Define the Tool Schema**:
+    This tells the model *how* to call Wizang.
+
+    ```json
+    {
+      "name": "search_internet",
+      "description": "Searches the real-time web for current events, stock prices, weather, or facts.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The search query, e.g. 'current weather in Tokyo'"
+          }
+        },
+        "required": ["query"]
+      }
+    }
+    ```
+
+2.  **The Execution Loop**:
+    *   **Step 1**: User asks "Who won the game last night?"
+    *   **Step 2**: Model detects it doesn't know. It outputs a **Function Call**: `search_internet(query="NBA game results yesterday")`.
+    *   **Step 3**: Your infrastructure catches this call and executes it against Wizang API.
+    *   **Step 4**: You feed the Wizang JSON result back to the model as a "Tool Output".
+    *   **Step 5**: Model generates the final answer: "The Lakers defeated the Warriors 110-105..."
+
+### Why this works for you:
+*   **Native Integration**: Wizang becomes a sensory organ for your model.
+*   **Structured Data**: Our clean JSON response (`sources`, `snippet`, `published_at`) is optimized for models to parse, unlike raw HTML.
+
+---
+
+## 📊 COMPARISON TABLE
+
+| Feature | Individual Dev | RAG Company | Model Company |
+| :--- | :--- | :--- | :--- |
+| **Integration** | SDK (`wizang-js`) | REST API | Function Calling / Tool |
+| **Summarization** | `false` (On) | `true` (Off) | `true` (Off) |
+| **Latency** | ~2.5s (Standard) | ~1.5s (Fast) | ~1.5s (Fast) |
+| **LLM Cost** | $0 (Included) | You pay your provider | You run your model |
+| **Best For** | Chatbots, MVPs | Enterprise Search, Vertical AI | Agents, Foundation Models |
+

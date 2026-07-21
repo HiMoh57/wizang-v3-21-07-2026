@@ -1,0 +1,13 @@
+project_id = "fslxmffidlzbxyqhfvnv"
+
+[functions.live-answer]
+verify_jwt = false
+
+[functions.v1-enrich]
+verify_jwt = false
+
+[functions.v1-search]
+verify_jwt = false
+
+[functions.send-email]
+verify_jwt = true

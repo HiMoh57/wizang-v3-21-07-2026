@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+
+  <url>
+    <loc>https://wizang.vercel.app/</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>1.0</priority>
+  </url>
+
+  <url>
+    <loc>https://wizang.vercel.app/platform</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.9</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/pricing</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.9</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/business</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/solutions</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.8</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/contact-sales</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.5</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/about</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.8</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/contact-support</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.4</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/help</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/security</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/trust</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/safety</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.3</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/terms</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/privacy</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://wizang.vercel.app/cookies</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.2</priority>
+  </url>
+
+</urlset>

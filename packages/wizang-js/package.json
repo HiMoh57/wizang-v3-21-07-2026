@@ -1,0 +1,31 @@
+{
+    "name": "wizang-js",
+    "version": "2.0.0",
+    "description": "Official Node.js and Browser client for the Wizang Live Data Engine API",
+    "main": "./dist/index.js",
+    "module": "./dist/index.mjs",
+    "types": "./dist/index.d.ts",
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "build": "tsup index.ts --format cjs,esm --dts",
+        "lint": "tsc",
+        "prepublishOnly": "npm run build"
+    },
+    "keywords": [
+        "wizang",
+        "ai",
+        "llm",
+        "search",
+        "grounding",
+        "api",
+        "sdk"
+    ],
+    "author": "Wizang AI",
+    "license": "MIT",
+    "devDependencies": {
+        "tsup": "^8.0.1",
+        "typescript": "^5.3.3"
+    }
+}

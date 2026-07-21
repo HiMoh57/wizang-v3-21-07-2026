@@ -1,0 +1,22 @@
+{
+  "name": "wizang-cli",
+  "version": "1.0.0",
+  "description": "CLI tool for querying Wizang with real-time text streaming",
+  "main": "./dist/index.js",
+  "bin": {
+    "wizang": "./dist/index.js"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "tsup index.ts --format esm --clean",
+    "start": "node dist/index.js"
+  },
+  "devDependencies": {
+    "tsup": "^8.0.1",
+    "typescript": "^5.3.3"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "wizang-js": "file:../wizang-js"
+  }
+}

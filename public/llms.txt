@@ -1,0 +1,15 @@
+# Wizang AI
+
+Connect your LLMs and AI agents to verified, real-time web data with sub-15ms cached latency. One API call replaces your entire RAG pipeline (crawlers, vector databases, chunkers, rankers, and synthesis engines).
+
+## Key Resources
+- [Developer Documentation](https://wizang.vercel.app/developer/docs) - Complete API integration guides and schemas.
+- [Pricing](https://wizang.vercel.app/pricing) - Developer plans, billing quotas, and API limits.
+- [API Sandbox](https://wizang.vercel.app/demo) - Interactive sandbox for testing search grounding queries.
+- [Platform Overview](https://wizang.vercel.app/platform) - Architecture, grounding logic, and features.
+- [Solutions for Business](https://wizang.vercel.app/business) - Enterprise RAG pipelines and custom integrations.
+- [About Us](https://wizang.vercel.app/about) - The mission behind the truth engine.
+
+## API Endpoints
+- `POST /functions/v1/v1-enrich` - Grounded answer synthesis (streaming supported).
+- `POST /functions/v1/v1-search` - Search-only endpoint with clean URLs and snippets.

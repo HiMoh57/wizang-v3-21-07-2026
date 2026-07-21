@@ -1,0 +1,397 @@
+WIZANG ENGINEERING DOCTRINE & CTO PLAYBOOK (FOR ANTIGRAVITY)
+
+Internal Document — Defines How Wizang Must Be Built
+
+1. STRICT ENGINEERING DOCTRINE (WHAT TRADE-OFFS WIZANG PRIORITIZES)
+
+These are the non-negotiable constraints and priorities for all engineering decisions.
+If something violates these rules, it is rejected.
+
+1.1 Freshness > Accuracy (When in Conflict)
+
+If forced to choose:
+
+Prefer newer data with slight uncertainty
+over
+
+“Correct but old” answers.
+
+Wizang’s purpose is real-time intelligence, not encyclopedias.
+
+1.2 Latency < 3 Seconds (Hard Requirement)
+
+From user query → final answer:
+
+Hard cap: 3 seconds total
+
+Ideal: 1.8–2.3 seconds
+
+This defines:
+
+caching rules
+
+API timeouts
+
+parallel fetch strategies
+
+Speed is product value.
+
+1.3 Simplicity > Perfect Architecture
+
+Wizang is in pre-seed phase.
+Therefore:
+
+ship working systems
+
+refactor later
+
+optimize when scaling pain appears
+
+Perfect architecture is useless without traction.
+
+1.4 Deterministic Systems > Magical Blackbox AI
+
+Every piece must be:
+
+measurable
+
+testable
+
+debuggable
+
+deterministic
+
+No mysterious pipelines.
+Everything logs, everything traces.
+
+1.5 Transparency Is a Feature, Not a Bug
+
+Show:
+
+timestamps
+
+source URLs
+
+uncertainty levels
+
+Users will trust Wizang BECAUSE it does not hide its mechanisms.
+
+1.6 Modularity > Monolith
+
+Everything must be decomposable into these services:
+
+Fetcher
+
+Ranker
+
+Summarizer
+
+Cache
+
+API Gateway
+
+LLM interface
+
+We will replace parts over time (scrapers → agreements → curated feeds → proprietary crawlers).
+
+1.7 Cost Efficiency Is a Survival Constraint
+
+Every architecture decision considers:
+
+API costs
+
+GPU hours
+
+traffic distribution
+
+caching layers
+
+Wizang cannot afford “burn-heavy AI” in the early stages.
+
+1.8 Zero Model Dependency
+
+Wizang is NOT tied to:
+
+Gemini
+
+OpenAI
+
+Grok
+
+Mistral
+
+LLM is a plugin.
+Our system must be model-agnostic.
+
+1.9 Wizang Is Not an LLM Company
+
+We do:
+
+real-time data infrastructure
+We don’t:
+
+train models
+
+build embeddings at massive scale
+
+run GPU farms
+
+We control truth, not intelligence.
+
+1.10 Reliability > Feature Count
+
+One fast, accurate, real-time answer is worth more than ten half-baked features.
+
+2. TECHNICAL DESIGN PHILOSOPHY (HOW ANTIGRAVITY SHOULD THINK)
+
+This section teaches AntiGravity the mindset behind every engineering decision.
+
+2.1 Think Like Infrastructure, Not an App
+
+The consumer product is a test environment — not the end goal.
+
+Every module you build must be reusable later as an API for:
+
+OpenAI
+
+startups
+
+enterprise
+
+Assume future external customers.
+
+2.2 Reduce the Problem Into Three Layers
+
+Every engineering problem must be decomposed into:
+
+a) Data acquisition (fetch)
+b) Data reduction (rank + clean + cluster)
+c) Data reasoning (summaries + LLM chain)
+
+This is the core engine.
+
+2.3 Bias Toward Pragmatism
+
+Always ask:
+
+“What’s the simplest version of this that works TODAY?”
+
+Then build that.
+If needed: redesign later — not now.
+
+2.4 Build Observability First
+
+Before fancy features:
+
+logging
+
+tracing
+
+time profiling
+
+error flags
+
+Without this, scaling is chaos.
+
+2.5 Never Block on “Future Plans”
+
+Don’t wait for microservices, GPU access, funding, or team hires.
+Antigravity should default to:
+
+mock services
+
+fake data
+
+sandbox versions
+
+temporary hacks
+
+Ship the working version.
+Improve later.
+
+2.6 Fail Soft, Never Hard
+
+If:
+
+Tavily fails → fallback to NewsAPI
+
+NewsAPI fails → fallback to cached answer
+
+Cache fails → return partial data
+
+We degrade gracefully.
+Never return blank errors unless necessary.
+
+2.7 API Contracts Must Be Sacred
+
+The API definition shapes everything:
+
+POST /v1/query
+{
+  "query": "...",
+  "user_id": "...",
+}
+
+
+Response:
+
+{
+  "answer": "...",
+  "sources": [...],
+  "data": {...},
+  "timestamp": "...",
+  "latency": 2.1
+}
+
+
+This contract must NEVER change casually.
+
+3. HIGH-LEVEL SYSTEM ARCHITECTURE (TEXT DIAGRAM)
+
+Below is the full system diagram in text form — AntiGravity can convert this into code, API routes, and service modules.
+
+                    ┌──────────────────────┐
+                    │     User Query       │
+                    └──────────┬───────────┘
+                               │
+                               ▼
+                  ┌──────────────────────────┐
+                  │   API Gateway (/v1)      │
+                  └──────────┬──────────────┘
+                             │
+               ┌─────────────┴───────────────┐
+               │             │                 │
+               ▼             ▼                 ▼
+      ┌────────────────┐  ┌────────────────┐ ┌──────────────────┐
+      │   Fetcher      │  │    Cache       │ │   Rate Limiter    │
+      │ (Tavily +      │  │ (5–10 sec TTL) │ │ (per API key)     │
+      │ scrapers)      │  └────────────────┘ └──────────────────┘
+      └───────┬────────┘
+              │
+              ▼
+     ┌────────────────────┐
+     │  Ranking Engine    │
+     │ (dedupe, cluster,  │
+     │  relevance score)  │
+     └─────────┬──────────┘
+               │
+               ▼
+    ┌───────────────────────┐
+    │  Summarizer Layer     │
+    │ (structured facts →   │
+    │  LLM prompt builder)  │
+    └──────────┬────────────┘
+               │
+               ▼
+      ┌────────────────────┐
+      │  LLM Reasoner      │
+      │ (Gemini/OpenAI)    │
+      └──────────┬─────────┘
+                 │
+                 ▼
+      ┌─────────────────────┐
+      │ Final Answer JSON   │
+      │ + Sources + Timing  │
+      └─────────────────────┘
+
+
+This is the exact blueprint of Path A.
+
+4. TASK PRIORITIZATION RULESET (“THE WIZANG METHOD”)
+
+Antigravity must follow this hierarchy when choosing what to work on.
+
+Priority 1 — Stability
+
+If anything breaks or becomes unreliable:
+
+Fix it first
+
+Everything else stops
+
+Wizang is a live data system, so uptime comes before all features.
+
+Priority 2 — Freshness
+
+Any improvement that increases freshness:
+
+faster fetches
+
+broader sources
+
+better ranking
+
+reduced latency
+gets priority over UI, marketing, or secondary features.
+
+Priority 3 — Latency Reduction
+
+If a change reduces total response time:
+
+index caching
+
+parallel fetch
+
+prompt optimization
+it is prioritized.
+
+Priority 4 — APIization
+
+Anything that converts internal capabilities into:
+
+APIs
+
+SDKs
+
+developer tools
+gets priority over “new user features.”
+
+This moves us from Path B → Path A.
+
+Priority 5 — Observability
+
+Logs, metrics, dashboards.
+You can’t scale what you can’t measure.
+
+Priority 6 — Developer Delight
+
+Clear documentation, clean interfaces, structured code.
+This ensures future partners can integrate easily.
+
+Priority 7 — Reliability Enhancements
+
+Redundancy, retries, fallbacks.
+
+Priority 8 — UI & Aesthetics
+
+Still important — but only once core systems are rock solid.
+
+CONCLUSION (THE SUMMARY ANTI-GRAVITY MUST HOLD IN MEMORY)
+
+Wizang is not building an AI chatbot.
+Wizang is building:
+
+the truth layer
+
+the freshness layer
+
+the real-time data rail
+for all future AI systems.
+
+Path B (consumer search) is only the training ground.
+Path A (data infrastructure) is the final form.
+
+From today onwards, we are operating as a Path A company beginning Stage 2.
+
+Your job (Antigravity) is to:
+
+modularize
+
+stabilize
+
+API-ize
+
+and optimize
+the real-time engine we already validated.
+
+Everything in this document defines how you must think, design, and execute.

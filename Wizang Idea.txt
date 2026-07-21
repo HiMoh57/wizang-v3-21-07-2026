@@ -1,0 +1,369 @@
+Wizang — Full Handoff Brief for AntiGravity (New CTO)
+
+Purpose: Give a complete, A→Z technical & product primer so you (the new CTO) can run, extend, and transform Wizang from a working real-time consumer product (Path B) into a developer-facing Live-Data Infrastructure (Path A).
+
+1) Executive summary — one paragraph
+
+Wizang is a real-time AI search engine that combines live web retrieval with LLM reasoning. Today it is a consumer-facing product (Next.js + Firebase + Gemini + Tavily) that proves the core thesis: feeding live, structured web data into models yields dramatically fresher, more accurate answers than static LLM outputs. The goal now is to convert the internal stack that powers the consumer product into a modular, embeddable Live Data Engine (Path A). That means building a stable, low-latency fetch-rank-summarize pipeline, adding caching, provenance, developer APIs, SDKs, observability and billing — all while keeping the consumer product live as a showcase.
+
+2) Where we are (current state snapshot)
+
+Frontend: Next.js (App Router) + Tailwind + Shadcn UI. Single-page UX where users type queries; results are displayed with timestamps and sources.
+
+AI: Genkit using Google Gemini (model calls abstracted via genkit flows).
+
+Live retrieval: Tavily API is primary fetcher. Some domain-specific fetchers added (Open-Meteo for weather, NewsAPI fallback, finance scrapers).
+
+Persistence & hosting: Firebase (Firestore for logs), Vercel for hosting.
+
+MVP validation: Manual + automated benchmark comparing Wizang vs. Gemini vs. Perplexity — Wizang shows true real-time behavior.
+
+Current missing pieces for Path A: modular micro-services (fetch/rank/summarize), public API endpoints, SDKs, rate-limiting/billing, enterprise features, hardened observability, vector DB/embeddings layer.
+
+3) Vision & strategy (high level)
+
+Short term (0–3 months): Harden the Fetch→Rank→Summarize pipeline into modular services, add robust caching and provenance, expose internal API for internal alpha use.
+
+Mid term (3–12 months): Launch v1 Wizang API for developers with API keys, SDKs, docs, and developer onboarding. Monetize via usage-based pricing.
+
+Long term (12–36 months): Build own connector & indexing infra, vectorized retrieval, enterprise connectors and SLAs — become the neutral Live-Data Plane for AI (the “Stripe for live data”).
+
+4) Core product thesis (refresher)
+
+Models are static; the world is dynamic. Instead of retraining models to remain current, feed models a compressed, high-quality piece of current truth (ranked snippets + metadata + optional embeddings). This is done without changing the model weights — just by changing what is fed into the context window or agent tooling. That’s Wizang’s product.
+
+5) System overview — logical layers (high level)
+
+Ingestion / Connectors — domain-specific fetchers: Tavily (web search), Open-Meteo (weather), finance APIs, sports APIs, RSS feeds, paid sources if needed.
+
+Normalization / Canonicalization — parse raw results into a standard snippet schema: {title, snippet, url, source, timestamp, domain, raw_text}.
+
+Ranking & Deduplication — score sources by freshness, authority, semantic relevance (similarity to query). De-duplicate near-identical articles.
+
+Provenance & Formatting — attach timestamps, citations, and confidence scores. Create a human-readable context block for the LLM.
+
+Summarization / Synthesis — optionally call Gemini to produce a concise summary or let client LLM do final RAG.
+
+Cache & Embeddings — short-term (TTL) cache + embeddings store for repeated or related queries.
+
+API Layer / Orchestration — internal and external endpoints (/v1/query, /v1/enrich, /v1/retrieve, /v1/subscribe).
+
+Platform & Ops — monitoring, billing, rate limiting, analytics, security.
+
+6) Existing integration points (what’s already wired)
+
+Frontend -> Server Action flow → fetchNews() → Genkit flow generate-live-answer.ts.
+
+Firestore logging: queries collection (query, response, sources, timestamp).
+
+Tavily configured as primary search provider; domain routers for weather/finance were added.
+
+Vercel hosts the Next.js app.
+
+7) What to build now — Stage 2 (2→6 months): the minimum viable “Data Engine”
+
+Below are must-have deliverables for Stage 2. Each item includes why it matters and acceptance criteria (measurable).
+
+A. Modularize pipeline (low-level decomposition)
+
+Deliverable: Separate logical services/modules for /fetch, /rank, /summarize.
+
+Why: Makes swapping providers, scaling, instrumenting easier.
+
+Acceptance: Each module is callable internally (HTTP or internal function). Unit tests exist for their core functionality.
+
+B. Internal API contract (v0)
+
+Deliverable: POST /internal/v0/enrich (internal use) that returns: {id, snippets[], timestamp, meta:{latency, sources}}.
+
+Why: Consumer app and benchmark clients use the same stable contract before external release.
+
+Acceptance: Consumer app switches to call enrich and no user-visible changes appear. End-to-end latency < 3s median.
+
+C. Short-term micro-cache
+
+Deliverable: A cache (Redis / Upstash or Firestore TTL) for query → enriched result with TTL (configurable per domain).
+
+Why: Reduces costs, smooths load, and lowers latency.
+
+Acceptance: Cache-hit rate improves median latency by ≥20% for repeat queries.
+
+D. Source provenance & filtering
+
+Deliverable: Standard snippet schema and ranking rules: freshness, source trust, semantic relevance. Add confidence metric.
+
+Why: Prevents hallucinations and low-trust sources.
+
+Acceptance: On sample testset, drop low-confidence results; human review shows improved citation quality.
+
+E. Domain routers & vertical connectors
+
+Deliverable: For weather, finance, sports implement direct adapters (Open-Meteo, Yahoo/TradingView or paid feed, CricAPI/ESPN).
+
+Why: Tavily is great for general web search but verticals need specialist feeds for accuracy.
+
+Acceptance: Vertical queries return structured numeric values (temp, price, score) matching official sources ± acceptable delta.
+
+F. Logging & observability
+
+Deliverable: Centralized logging (structured events), latency histograms, error rates, per-source metrics, and a small dashboard.
+
+Why: Metrics drive product changes and investor credibility.
+
+Acceptance: Dashboards show p50/p95/p99 latency; alert on error spikes.
+
+G. Developer-facing internal sandbox
+
+Deliverable: An internal dashboard to call /internal/v0/enrich with API keys (private).
+
+Why: Early private testers can integrate without public launch.
+
+Acceptance: 3 selected partners can integrate and run 1000 queries without incident.
+
+8) API design principles & sample contracts (conceptual, not code)
+
+Design principles
+
+Stable, small JSON schema.
+
+Always return provenance (sources + timestamps).
+
+Include a confidence field.
+
+Allow clients to request format=raw|llm_prompt|summary.
+
+Allow domain_hint and max_results.
+
+Example contract (v1 design):
+
+POST /v1/enrich
+Auth: Bearer <API_KEY>
+Body: { "query": "...", "domain_hint": "finance|weather|general", "format":"llm_prompt", "max_results":5, "freshness":"6h" }
+
+Response:
+{
+  "id": "enrich_xxx",
+  "prompt": "Human readable prompt block for insertion into LLM...",
+  "snippets": [
+    { "title": "...", "text":"...", "url":"...", "source":"Reuters", "timestamp":"2025-11-01T14:00Z", "confidence":0.95 }
+  ],
+  "meta": { "fetched_at":"...", "latency_ms":420, "cache_hit":false }
+}
+
+
+How client uses it: Insert prompt into their LLM call or pass snippets for RAG.
+
+9) Integration patterns (how customers will use Wizang without changing models)
+
+Prompt Injection (simple): App calls Wizang → gets prompt block → prepends to model prompt → model returns fresh answer.
+
+RAG (preferred for heavy use): App calls /v1/retrieve → obtains top K docs → uses its own RAG pipeline to synthesize final answer.
+
+Tool Call (agents): For agent frameworks (AutoGPT-style) the agent invokes Wizang via enrich as a “tool” and receives structured facts.
+
+Streaming: For real-time feeds (finance/trading) clients open a subscription to changes.
+
+Important note: Clients do not need to change model internals; they only add a retrieval/enrichment step before model inference. That’s the selling point.
+
+10) Data & infra roadmap (how to evolve the guts)
+
+0–3 months
+
+Move fetch/rank/summarize into stable modules.
+
+Implement Redis/Upstash cache + Firestore logging.
+
+Add vertical connectors (weather, finance, sports).
+
+3–6 months
+
+Add embeddings + vector store (Pinecone/Milvus/Weaviate).
+
+Implement semantic reranking and source scoring via embeddings.
+
+Expose limited public API with API keys (beta).
+
+6–12 months
+
+Build SDKs (Node, Python), developer portal, billing, quota enforcement.
+
+Consider moving from Firestore → Postgres (Supabase/Neon) for analytics & relational queries.
+
+Add enterprise connectors & VPC options.
+
+12–24 months
+
+Own indexing: crawlers for frequent sources, publisher partnerships, direct data licensing.
+
+Build per-domain SLAs, data residency, compliance (SOC2, GDPR).
+
+Scale to multi-region edge inference and caching.
+
+11) Operational & security considerations
+
+Secrets management: use Vercel/Firebase secret manager for keys; never expose Gemini keys client-side.
+
+Rate limit & abuse protection: per-key throttling, burst control, and honeypot detection.
+
+Data retention & privacy: log minimal PII; offer data deletion endpoints for customers following GDPR.
+
+Content moderation: filter illegal content; safe-completion layer before returning prompt to client model.
+
+Cost control: cache aggressively; tiered TTL by domain; duck low-value queries.
+
+Monitoring: SLOs: p50 < 1.5s, p95 < 3s for enrich; alert on error rate > 1%.
+
+12) Business model & pricing primitives
+
+Freemium: 1,000 free enrich calls / month per developer.
+
+Pay-as-you-go: e.g., $0.002–$0.01 per enrich depending on sources/freshness.
+
+Enterprise: monthly retainer + per-call overage, private connectors, SLAs, white glove onboarding.
+
+Add-ons: premium sources (licensed feeds), higher freshness SLAs, streaming subscriptions.
+
+13) Metrics & acceptance criteria (what to measure)
+
+Technical: p50/p95/p99 latency; cache hit rate; per-source error rate; availability.
+
+Product: DAU, retention (d7/d30), queries per user, average follow-ups per session.
+
+Business: conversion rate free→paid, MRR, ARPU, CAC.
+
+Quality: proportion of answers with >0.8 confidence; source precision (% of top 3 sources trusted).
+
+14) Developer ergonomics & SDKs
+
+Provide wizang-js and wizang-py with a single method: client.enrich(query, opts).
+
+Examples: “Make ChatGPT real-time” (example code that takes enrich.prompt and prepends).
+
+Short how-to docs: 5-minute integration walkthrough and a Postman collection.
+
+15) Team & hiring (first hires to accelerate Stage 2)
+
+Senior backend engineer (lead): run the service modularization and ops.
+
+Data engineer / crawler specialist: build vertical connectors & parsing rules.
+
+ML engineer (retrieval/ranking): implement embeddings, reranking, similarity scoring.
+
+DevRel / docs engineer: SDKs, docs, sample integrations.
+
+SRE / infra ops (part-time or contractor): monitoring & reliability.
+
+If you have one technical cofounder (CTO) and two devs at start, you can ship Stage 2 features; hire contractors for SRE and crawler work.
+
+16) Roadmap — concrete sprint plan (first 12 weeks)
+
+Week 0–2
+
+Finalize internal API schema.
+
+Break /fetch, /rank, /summarize into separate modules (code refactor).
+Week 3–4
+
+Implement Redis/Firestore caching + TTL.
+
+Add domain router for weather + finance.
+Week 5–6
+
+Implement ranking & provenance (first-pass rules).
+
+Add logging & dashboards (Grafana/Looker/Sheets).
+Week 7–8
+
+Build internal internal/v0/enrich API and private dashboard.
+
+Run private alpha with 3 partners.
+Week 9–12
+
+Add embeddings + vector store POC for reranking.
+
+Prepare public beta API and docs.
+
+Acceptance at 12 weeks: stable internal API, caching in place, 3 partners integrated, and baseline metrics available.
+
+17) GTM & partner strategy (Path A beginnings)
+
+Phase 1 (Beta devs): Invite 10–30 developer teams with free quotas; focus on dev experience and fast iteration.
+
+Phase 2 (Startups & labs): Offer integrations for agent frameworks and LLM startups; demonstrate cost & time savings.
+
+Phase 3 (Enterprise): Start direct sales for finance, research, and media customers with private connectors.
+
+Positioning lines:
+
+“Plug live web truth into your LLM — zero retrain, zero infra.”
+
+“Wizang: Real-time facts for real-time agents.”
+
+18) Legal & data licensing
+
+Audit data provider terms (Tavily, NewsAPI) for redistribution to third parties — must ensure you’re allowed to re-serve or must negotiate licensing.
+
+For enterprise plans, prepare publisher licensing budgets and contracts.
+
+Prepare TOS + Privacy Policy + Acceptable Use Policy (AUP).
+
+19) Risks & mitigations (practical)
+
+Risk: Over-reliance on Tavily or single provider.
+Mitigate: Implement multi-provider fallback & caching; negotiate partnership.
+
+Risk: Costs > Revenue due to LLM + data calls.
+Mitigate: Cache aggressively; add cost-tracking per-app; tiered pricing.
+
+Risk: Model hallucination despite live context.
+Mitigate: Return provenance and block answers that exceed low confidence threshold; give source links.
+
+20) Onboarding checklist for AntiGravity (first 48 hours)
+
+Pull current Next.js repo and run locally. Confirm environment variables and run staging deploy.
+
+Review the Genkit flows: generate-live-answer.ts and summarize-source-data.ts.
+
+Inspect the current fetchNews() implementation and Tavily integration.
+
+Confirm Firestore collection names and read logging schema.
+
+Run the 50-query benchmark locally and check logs for pipeline traces.
+
+Create a project board (Jira/Notion/Trello) and create the first 12-week tasks from the sprint plan.
+
+Set up basic metrics (p50/p95/p99 latency, error rate, cache hit rate) in a dashboard.
+
+Schedule a 1-week sync with product & co-founders to confirm priorities (domain connectors first?).
+
+21) Communication / handoff notes (to paste into AntiGravity)
+
+We intentionally built consumer UI first to market-validate. The code has many fast paths and temporary constructs — expect to refactor but preserve behavior.
+
+Do not remove or refactor the front-end UX until internal API parity exists — we need the consumer product as a showcase.
+
+Everything must continue to log to Firestore; those logs are our product-data for designing ranking & licensing.
+
+22) Final tactical checklist (first 3 deliverables)
+
+Deliverable 1 — internal/v0/enrich endpoint (internal API)
+
+Acceptance: consumer app uses it; latency <3s, logs in Firestore.
+
+Deliverable 2 — caching layer + vertical routers (weather, finance)
+
+Acceptance: cache hit improves p50; domain queries accurate vs. authoritative sources.
+
+Deliverable 3 — private dev portal (SDK & docs) for alpha partners
+
+Acceptance: 3 partners integrate and provide feedback.
+
+23) Closing: Why this will work
+
+You already have a validated product: Wizang is real-time and provides fresh answers.
+
+You have a measurable differentiator: live, cited, low-latency freshness.
+
+The technical path to productize this — modular pipeline, caching, API, SDKs — is straightforward, well-understood, and highly leverageable.
+
+If executed with discipline (metrics-driven, focus on uptime, and smart caching/licensing), Wizang can become the neutral data layer for many LLM products — a classic infrastructure opportunity.

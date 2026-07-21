@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Replicate Color Palette */
+    --background: 44 26% 96%; /* #f9f7f3 canvas */
+    --foreground: 0 0% 12%; /* #202020 ink */
+
+    --card: 0 0% 100%; /* #ffffff surface-card */
+    --card-foreground: 0 0% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 12%;
+
+    /* primary: #ea2804 */
+    --primary: 9 97% 47%; 
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 44 24% 93%; /* #f3f0e8 surface-bone */
+    --secondary-foreground: 0 0% 12%;
+
+    --muted: 44 24% 93%;
+    --muted-foreground: 0 0% 34%; /* #575757 charcoal */
+
+    --accent: 9 97% 47%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 0 0% 12%; /* #202020 at 12% opacity handled in tailwind as border-border/12 */
+    --input: 0 0% 12%;
+    --ring: 9 97% 47%;
+
+    --radius: 0.625rem; /* 10px rounded-md */
+  }
+
+  /* We enforce light mode globally to match Replicate's editorial design */
+  .dark {
+    --background: 44 26% 96%;
+    --foreground: 0 0% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 12%;
+    --primary: 9 97% 47%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 44 24% 93%;
+    --secondary-foreground: 0 0% 12%;
+    --muted: 44 24% 93%;
+    --muted-foreground: 0 0% 34%;
+    --accent: 9 97% 47%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 12%;
+    --input: 0 0% 12%;
+    --ring: 9 97% 47%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border/15; /* Hairline borders by default */
+  }
+  
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+  
+  /* Fallbacks if brand fonts aren't available locally */
+  h1, h2, h3, h4, h5, h6 {
+    @apply tracking-tight font-bold;
+  }
+}
+
+@layer utilities {
+  .glass-card {
+    @apply bg-card border border-border/15;
+  }
+  
+  .glow-effect {
+    @apply hidden; /* Remove glow entirely */
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
