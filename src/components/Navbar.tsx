@@ -42,9 +42,11 @@ const Navbar = () => {
                         to="/"
                         className="flex items-center gap-2 font-semibold text-[15px] tracking-tight transition-colors hover:opacity-80"
                     >
-                        <div className="w-7 h-7 bg-foreground text-background flex items-center justify-center rounded-[6px]">
-                            <span className="font-mono text-xs font-bold">W</span>
-                        </div>
+                        <img 
+                            src="/logo.svg" 
+                            alt="Wizang Logo"
+                            className="w-7 h-7 object-contain"
+                        />
                         <span>Wizang</span>
                     </Link>
 
