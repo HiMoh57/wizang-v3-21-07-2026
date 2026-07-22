@@ -45,7 +45,7 @@ const Navbar = () => {
                         <img 
                             src="/Group 1.png" 
                             alt="Wizang Logo"
-                            className="w-7 h-7 object-contain"
+                            className="w-10 h-10 object-contain"
                         />
                     </Link>
 
