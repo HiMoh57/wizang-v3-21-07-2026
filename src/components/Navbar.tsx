@@ -43,7 +43,7 @@ const Navbar = () => {
                         className="flex items-center gap-2 font-semibold text-[15px] tracking-tight transition-colors hover:opacity-80"
                     >
                         <img 
-                            src="/logo.svg" 
+                            src="/Group 1.png" 
                             alt="Wizang Logo"
                             className="w-7 h-7 object-contain"
                         />
