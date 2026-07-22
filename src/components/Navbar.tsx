@@ -47,7 +47,6 @@ const Navbar = () => {
                             alt="Wizang Logo"
                             className="w-7 h-7 object-contain"
                         />
-                        <span>Wizang</span>
                     </Link>
 
                     {/* Desktop Nav Links */}
