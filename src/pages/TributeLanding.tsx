@@ -1,7 +1,7 @@
 import { Helmet } from "react-helmet-async";
 import "./TributeLanding.css";
 
-const portraitUrl = "https://drive.google.com/uc?export=view&id=1dQB7q3ab3hLcriqfnRCW8Jq98qaa6O6o";
+const portraitUrl = "/warren-buffett.jpg";
 
 export default function TributeLanding() {
   return (
