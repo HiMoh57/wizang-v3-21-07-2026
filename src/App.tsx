@@ -7,7 +7,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { Analytics } from "@vercel/analytics/react";
 
 // Main Pages
-import Landing from "./pages/Landing";
+import TributeLanding from "./pages/TributeLanding";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Pricing from "./pages/Pricing";
@@ -33,7 +33,7 @@ import Safety from "./pages/Safety";
 
 // Misc
 import Admin from "./pages/Admin";
-import Index from "./pages/Index"; // Keeping as /demo or /app
+import Index from "./pages/Index";
 
 // Developer Portal
 import DeveloperOverview from "./pages/developer/Overview";
@@ -43,7 +43,6 @@ import DeveloperUsage from "./pages/developer/Usage";
 import DeveloperDocs from "./pages/developer/Docs";
 import DeveloperLayout from "./pages/developer/Layout";
 
-// ErrorBoundary to catch runtime errors and show a fallback UI
 interface ErrorBoundaryProps {
   children: ReactNode;
 }
@@ -103,8 +102,8 @@ const App = () => (
         <BrowserRouter>
           <ErrorBoundary>
             <Routes>
-              {/* Core Pages */}
-              <Route path="/" element={<Landing />} />
+              {/* Temporary tribute replaces the original homepage */}
+              <Route path="/" element={<TributeLanding />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/welcome" element={<Welcome />} />
@@ -112,16 +111,13 @@ const App = () => (
               <Route path="/about" element={<AboutUs />} />
               <Route path="/help" element={<HelpCenter />} />
 
-              {/* Contact */}
               <Route path="/contact-sales" element={<ContactSales />} />
               <Route path="/contact-support" element={<ContactSupport />} />
 
-              {/* Product & Solutions */}
               <Route path="/business" element={<BusinessOverview />} />
               <Route path="/platform" element={<PlatformOverview />} />
               <Route path="/solutions" element={<Solutions />} />
 
-              {/* Trust & Legal */}
               <Route path="/security" element={<Security />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<TermsOfUse />} />
@@ -129,13 +125,9 @@ const App = () => (
               <Route path="/trust" element={<Trust />} />
               <Route path="/safety" element={<Safety />} />
 
-              {/* Admin & Demo */}
               <Route path="/admin" element={<Admin />} />
               <Route path="/demo" element={<Index />} />
 
-
-
-              {/* Developer Portal */}
               <Route path="/developer" element={<DeveloperLayout />}>
                 <Route index element={<DeveloperOverview />} />
                 <Route path="keys" element={<DeveloperKeys />} />
@@ -144,7 +136,6 @@ const App = () => (
                 <Route path="docs" element={<DeveloperDocs />} />
               </Route>
 
-              {/* Fallback */}
               <Route path="*" element={<NotFound />} />
             </Routes>
           </ErrorBoundary>
@@ -156,4 +147,3 @@ const App = () => (
 );
 
 export default App;
-
